@@ -19,7 +19,9 @@ app.post('/api/pair', async (req, res) => {
     if (sock) { sock.dead = true; sock.end(); sessions.delete(number); } // drop the old unfinished attempt
     fs.rmSync('sessions/' + number, { recursive: true, force: true });
     sock = await startSession(number);
-    await new Promise(r => setTimeout(r, 3000));
+    const ready = await Promise.race([sock.ready, new Promise(r => setTimeout(r, 20000, false))]);
+    if (!ready) throw new Error('WhatsApp socket not ready');
+    console.log('[wa] requesting code, version', sock.waVersion);
     const code = await sock.requestPairingCode(number);
     res.json({ code: code.match(/.{1,4}/g).join('-') });
   } catch (e) {
