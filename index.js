@@ -2,7 +2,9 @@ const express = require('express');
 const fs = require('fs');
 const { startSession, sessions } = require('./bot');
 const app = express();
-app.use(express.json(), express.static('public'));
+app.use(express.json());
+app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
+app.get('/bot.jpg', (req, res) => res.sendFile(__dirname + '/bot.jpg'));
 
 const last = new Map(); // one code per IP per minute
 app.post('/api/pair', async (req, res) => {
