@@ -1,5 +1,4 @@
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers,
-  downloadMediaMessage, fetchLatestWaWebVersion, jidNormalizedUser } = require('@whiskeysockets/baileys');
+let makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers, downloadMediaMessage, fetchLatestWaWebVersion, jidNormalizedUser;
 const fs = require('fs'), pino = require('pino'), sharp = require('sharp');
 
 const CREATOR = 'Mr DarkAstamikaelson FATHER DPK';
@@ -8,19 +7,30 @@ const sessions = new Map(), pending = new Map();
 const box = (title, lines) => `╭━━━〔 *${title}* 〕━━━⬣\n${lines.map(l => '┃ ' + l).join('\n')}\n╰━━━━━━━━━━━━⬣\n> _Powered by ${CREATOR}_`;
 
 async function startSession(number) {
+  ({ default: makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers, downloadMediaMessage,
+    fetchLatestWaWebVersion, jidNormalizedUser } = await import('baileys'));
   const dir = 'sessions/' + number;
   const { state, saveCreds } = await useMultiFileAuthState(dir);
-  const { version } = await fetchLatestWaWebVersion({});
-  const sock = makeWASocket({ version, auth: state, logger: pino({ level: 'silent' }), browser: Browsers.macOS('Google Chrome') });
-  sock.waVersion = version.join('.');
+  const latest = await fetchLatestWaWebVersion({});
+  const sock = makeWASocket({ ...(latest.isLatest && { version: latest.version }), auth: state,
+    logger: pino({ level: 'silent' }), browser: Browsers.macOS('Chrome') });
+  sock.waVersion = latest.isLatest ? latest.version.join('.') : 'library default';
+  console.log('[wa]', number.slice(-4), 'version', sock.waVersion);
   sessions.set(number, sock);
   sock.ev.on('creds.update', saveCreds);
-  sock.ready = new Promise(resolve => sock.ev.on('connection.update', u => { if (u.qr) resolve(true); }));
-  sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
-    if (connection) console.log('[wa]', number.slice(-4), connection, lastDisconnect?.error?.output?.statusCode || '', lastDisconnect?.error?.message || '');
-    if (connection !== 'close' || sock.dead) return;
+  let resolveReady;
+  sock.ready = new Promise(r => { resolveReady = r; });
+  sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
+    if (qr) resolveReady(true);
+    if (sock.dead) return;
+    const status = lastDisconnect?.error?.output?.statusCode;
+    if (connection) console.log('[wa]', number.slice(-4), connection, status || '', lastDisconnect?.error?.message || '');
+    if (connection !== 'close') return;
+    sock.dead = true;
+    resolveReady(false);
     sessions.delete(number);
-    if (lastDisconnect?.error?.output?.statusCode === DisconnectReason.loggedOut)
+    // never linked, or logged out: stop here instead of retrying in a loop
+    if (!state.creds.account || status === DisconnectReason.loggedOut)
       fs.rmSync(dir, { recursive: true, force: true });
     else setTimeout(() => startSession(number).catch(console.error), 3000);
   });
