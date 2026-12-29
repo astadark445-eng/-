@@ -16,18 +16,18 @@ li{margin:6px 0}footer{margin-top:32px;color:var(--sky);font-size:14px}
 </style></head><body><main>
 <img src="bot.jpg" alt="DPK BOT picture">
 <h1>DPK BOT</h1><p>Connect your WhatsApp with a pairing code.</p>
-<form id="f"><label for="n">Your number with country code</label>
+<form id="f"><label for="n">Your number with country code (any country)</label>
 <input id="n" inputmode="tel" placeholder="509 3412 3456" required>
 <button id="go">Get pairing code</button></form>
 <p id="msg" role="status"></p>
 <div id="out" hidden><div id="code"></div><button id="copy" type="button">Copy code</button></div>
 <ol><li>Open WhatsApp and go to Linked devices.</li><li>Tap Link a device, then Link with phone number instead.</li><li>Paste your code, then send <b>.menu</b></li></ol>
 <p>Only pair your own number. Unofficial bots can get a number banned by WhatsApp.</p>
-<footer>Created by Mr DarkAstamikaelson FATHER DPK</footer>
+<footer>Created by Mr DarkAstamikaelson FATHER DPK<br>Admin: <a style="color:inherit" href="https://wa.me/50943797128">+509 4379 7128</a></footer>
 </main><script>
 f.onsubmit=async e=>{e.preventDefault();go.disabled=true;out.hidden=true;msg.textContent='Getting your code…';
 try{const r=await fetch('/api/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({number:n.value})});
-const d=await r.json();if(!r.ok)throw Error(d.error);code.textContent=d.code;out.hidden=false;msg.textContent='Your code is ready.';copy.textContent='Copy code'}
+const d=await r.json();if(!r.ok)throw Error(d.error);code.textContent=d.code;out.hidden=false;msg.textContent='Your code is ready. Enter it now, it expires in about 60 seconds.';copy.textContent='Copy code'}
 catch(x){msg.textContent=x.message}go.disabled=false};
 copy.onclick=async()=>{try{await navigator.clipboard.writeText(code.textContent.replace(/-/g,''));copy.textContent='Copied'}catch{msg.textContent='Press and hold the code to copy it.'}};
 </script></body></html>
