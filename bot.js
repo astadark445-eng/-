@@ -1,20 +1,21 @@
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers,
-  downloadMediaMessage, fetchLatestBaileysVersion, jidNormalizedUser } = require('@whiskeysockets/baileys');
+  downloadMediaMessage, fetchLatestWaWebVersion, jidNormalizedUser } = require('@whiskeysockets/baileys');
 const fs = require('fs'), pino = require('pino'), sharp = require('sharp');
 
 const CREATOR = 'Mr DarkAstamikaelson FATHER DPK';
+const ADMIN = '50943797128';
 const sessions = new Map(), pending = new Map();
 const box = (title, lines) => `╭━━━〔 *${title}* 〕━━━⬣\n${lines.map(l => '┃ ' + l).join('\n')}\n╰━━━━━━━━━━━━⬣\n> _Powered by ${CREATOR}_`;
 
 async function startSession(number) {
   const dir = 'sessions/' + number;
   const { state, saveCreds } = await useMultiFileAuthState(dir);
-  const { version } = await fetchLatestBaileysVersion();
-  const sock = makeWASocket({ version, auth: state, logger: pino({ level: 'silent' }), browser: Browsers.ubuntu('Chrome') });
+  const { version } = await fetchLatestWaWebVersion({});
+  const sock = makeWASocket({ version, auth: state, logger: pino({ level: 'silent' }), browser: Browsers.macOS('Google Chrome') });
   sessions.set(number, sock);
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
-    if (connection !== 'close') return;
+    if (connection !== 'close' || sock.dead) return;
     sessions.delete(number);
     if (lastDisconnect?.error?.output?.statusCode === DisconnectReason.loggedOut)
       fs.rmSync(dir, { recursive: true, force: true });
@@ -39,14 +40,14 @@ async function handle(sock, m) {
 
   switch (cmd.toLowerCase()) {
     case 'menu':
-      return send({ image: fs.readFileSync('public/bot.jpg'), caption: box('DPK BOT', [
-        '👑 Creator: ' + CREATOR, '',
+      return send({ image: fs.readFileSync(__dirname + '/bot.jpg'), caption: box('DPK BOT', [
+        '👑 Creator: ' + CREATOR, '📞 Admin: +' + ADMIN, '',
         '*GENERAL*', '.menu  .ping  .owner  .pair', '',
         '*MEDIA*', '.song <title>', '.image <word>', '.sticker (reply to a photo)', '',
         '*GROUP (admins)*', '.tagall <message>', '.hidetag <message>', '.kick @user', '.promote @user', '.demote @user', '.open  .close  .link', '',
         '*GROUP (creator only)*', '.kickall']) });
     case 'ping': return reply('PING', `⚡ ${Math.max(0, Date.now() - Number(m.messageTimestamp) * 1000)} ms`);
-    case 'owner': return reply('OWNER', '👑 ' + CREATOR);
+    case 'owner': return reply('OWNER', '👑 ' + CREATOR, '📞 Admin: +' + ADMIN, 'https://wa.me/' + ADMIN);
     case 'pair': return reply('PAIR', 'Get your code here:', process.env.SITE_URL || 'http://localhost:3000');
     case 'song': {
       if (!q) return reply('SONG', 'Use: .song <title>');
