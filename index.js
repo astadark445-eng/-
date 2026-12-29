@@ -1,0 +1,28 @@
+const express = require('express');
+const fs = require('fs');
+const { startSession, sessions } = require('./bot');
+const app = express();
+app.use(express.json(), express.static('public'));
+
+const last = new Map(); // one code per IP per minute
+app.post('/api/pair', async (req, res) => {
+  const number = String(req.body.number || '').replace(/\D/g, '');
+  if (number.length < 8 || number.length > 15) return res.status(400).json({ error: 'Enter your full number with country code.' });
+  if (Date.now() - (last.get(req.ip) || 0) < 60000) return res.status(429).json({ error: 'Wait one minute, then try again.' });
+  last.set(req.ip, Date.now());
+  try {
+    let sock = sessions.get(number);
+    if (sock?.authState.creds.registered) return res.status(409).json({ error: 'This number is already connected.' });
+    if (!sock) sock = await startSession(number);
+    await new Promise(r => setTimeout(r, 3000));
+    const code = await sock.requestPairingCode(number);
+    res.json({ code: code.match(/.{1,4}/g).join('-') });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Could not get a code. Try again in a minute.' });
+  }
+});
+
+fs.mkdirSync('sessions', { recursive: true });
+for (const n of fs.readdirSync('sessions')) startSession(n).catch(console.error);
+app.listen(process.env.PORT || 3000, () => console.log('DPK BOT is running'));
