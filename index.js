@@ -2,6 +2,7 @@ const express = require('express');
 const fs = require('fs');
 const { startSession, sessions } = require('./bot');
 const app = express();
+app.set('trust proxy', true);
 app.use(express.json());
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 app.get('/bot.jpg', (req, res) => res.sendFile(__dirname + '/bot.jpg'));
@@ -9,7 +10,7 @@ app.get('/bot.jpg', (req, res) => res.sendFile(__dirname + '/bot.jpg'));
 const last = new Map(); // one code per IP per minute
 app.post('/api/pair', async (req, res) => {
   const number = String(req.body.number || '').replace(/\D/g, '');
-  if (number.length < 8 || number.length > 15) return res.status(400).json({ error: 'Enter your full number with country code.' });
+  if (number.length < 7 || number.length > 15) return res.status(400).json({ error: 'Enter your full number with country code.' });
   if (Date.now() - (last.get(req.ip) || 0) < 60000) return res.status(429).json({ error: 'Wait one minute, then try again.' });
   last.set(req.ip, Date.now());
   try {
