@@ -12,9 +12,12 @@ async function startSession(number) {
   const { state, saveCreds } = await useMultiFileAuthState(dir);
   const { version } = await fetchLatestWaWebVersion({});
   const sock = makeWASocket({ version, auth: state, logger: pino({ level: 'silent' }), browser: Browsers.macOS('Google Chrome') });
+  sock.waVersion = version.join('.');
   sessions.set(number, sock);
   sock.ev.on('creds.update', saveCreds);
+  sock.ready = new Promise(resolve => sock.ev.on('connection.update', u => { if (u.qr) resolve(true); }));
   sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
+    if (connection) console.log('[wa]', number.slice(-4), connection, lastDisconnect?.error?.output?.statusCode || '', lastDisconnect?.error?.message || '');
     if (connection !== 'close' || sock.dead) return;
     sessions.delete(number);
     if (lastDisconnect?.error?.output?.statusCode === DisconnectReason.loggedOut)
