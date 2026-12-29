@@ -15,8 +15,10 @@ app.post('/api/pair', async (req, res) => {
   last.set(req.ip, Date.now());
   try {
     let sock = sessions.get(number);
-    if (sock?.authState.creds.registered) return res.status(409).json({ error: 'This number is already connected.' });
-    if (!sock) sock = await startSession(number);
+    if ((sock?.authState.creds.registered || sock?.authState.creds.account)) return res.status(409).json({ error: 'This number is already connected.' });
+    if (sock) { sock.dead = true; sock.end(); sessions.delete(number); } // drop the old unfinished attempt
+    fs.rmSync('sessions/' + number, { recursive: true, force: true });
+    sock = await startSession(number);
     await new Promise(r => setTimeout(r, 3000));
     const code = await sock.requestPairingCode(number);
     res.json({ code: code.match(/.{1,4}/g).join('-') });
